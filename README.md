@@ -1,21 +1,40 @@
 # Orthopedic Surgical Logbook
 
-A surgical logbook that runs in the browser: log operations, attach X-rays, dictate the operation note, and save each case as a PDF.
+A surgical logbook that runs in the browser: log operations, attach X-rays, dictate the operation note, and save each case as a PDF. Cases sync between your devices through your own Firebase project.
 
 **Open it:** https://ammaryj77.github.io/Orthopedic-Logbock/
 
+## Firebase setup (once)
+
+1. Go to https://console.firebase.google.com and click **Create a project** (Google Analytics is not needed). The free Spark plan is enough.
+2. **Add a web app:** Project overview → the **</>** (Web) icon → give it a name → **Register app**. Copy the `firebaseConfig` it shows.
+3. **Turn on Google sign-in:** Build → **Authentication** → Get started → **Sign-in method** → **Google** → Enable → Save.
+4. **Allow the website address:** Authentication → **Settings** → **Authorized domains** → Add domain → `ammaryj77.github.io`.
+5. **Create the database:** Build → **Firestore Database** → Create database → choose a location near you → start in **production mode**.
+6. **Set the security rules:** Firestore Database → **Rules** → replace everything with the contents of [`firestore.rules`](firestore.rules) → **Publish**.
+7. **Connect the app:** either paste the `firebaseConfig` into [`firebase-config.js`](firebase-config.js) (all devices then use it automatically), or paste it into the app's setup screen on each device.
+
+Firebase **Storage is not used** (it needs a paid plan). X-rays are compressed to under 1 MB and kept in Firestore with the case.
+
 ## Where data is kept
 
-Cases and X-rays are stored only in the browser on the device you use (IndexedDB). Nothing is sent to GitHub or any server. Each device and browser keeps its own logbook.
-
-- **Back up** saves all cases and images to one `.json` file in your downloads.
-- **Restore** loads a backup file, for example on a new device.
-
-Clearing the browser's site data deletes the logbook, so back up regularly.
+- Cases: Firestore, at `users/<your-user-id>/cases`.
+- X-rays: Firestore, at `users/<your-user-id>/images`.
+- Each device also keeps an offline copy, so the logbook opens and saves without internet; changes sync when the connection returns.
+- **Back up** downloads everything (cases and images) as one `.json` file. **Restore** uploads a backup.
+- Cases saved with the earlier on-device version are detected after sign-in, and an **Upload them** button moves them into Firebase.
 
 ## Privacy
 
-This repository holds only the app. Do not commit backup files, PDFs, CSV exports or images: they contain patient information. The `.gitignore` blocks those file types.
+Your logbook contains patient information. Check that your hospital allows storing it in Google Cloud (Firebase) before using real patient data. Use initials or hospital numbers rather than names, and crop names off images.
+
+This repository holds only the app. Do not commit backup files, PDFs, CSV exports or images. The `.gitignore` blocks those file types.
+
+To lock the database to your own Google account only, change the rule condition in `firestore.rules` to:
+
+```
+request.auth != null && request.auth.uid == uid && request.auth.token.email == "you@example.com"
+```
 
 ## Dictation
 
