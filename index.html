@@ -68,7 +68,7 @@ button:focus-visible{outline:2px solid var(--brand);outline-offset:2px}
 @media(prefers-reduced-motion:reduce){.trk,.knob{transition:none}}
 label.btn{display:inline-flex;font-size:15px;margin:0;color:#fff}
 [hidden]{display:none!important}
-body.gated .app,body.gated #b-new,body.gated #b-csv,body.gated #b-bak,body.gated #b-res{display:none}
+body.gated .app,body.gated #b-new,body.gated #b-csv,body.gated #b-bak,body.gated #b-res,body.gated #b-pw{display:none}
 .gate{max-width:680px;margin:-40px auto 56px;padding:0 max(4vw,16px);position:relative}
 .gcard{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:clamp(20px,4vw,32px);box-shadow:var(--shadow)}
 .gcard h2{margin:0 0 8px;font-size:26px;line-height:1.15}
@@ -82,6 +82,12 @@ body.gated .app,body.gated #b-new,body.gated #b-csv,body.gated #b-bak,body.gated
 .gbtn::before{content:"";width:18px;height:18px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 48 48'%3E%3Cpath fill='%23FFC107' d='M43.6 20.5H42V20H24v8h11.3C33.7 32.7 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20 20-8.9 20-20c0-1.3-.1-2.4-.4-3.5z'/%3E%3Cpath fill='%23FF3D00' d='m6.3 14.7 6.6 4.8C14.7 15.1 19 12 24 12c3.1 0 5.8 1.2 7.9 3.1l5.7-5.7C34 6.1 29.3 4 24 4 16.3 4 9.7 8.3 6.3 14.7z'/%3E%3Cpath fill='%234CAF50' d='M24 44c5.2 0 9.9-2 13.4-5.2l-6.2-5.2C29.2 35.1 26.7 36 24 36c-5.2 0-9.6-3.3-11.3-8l-6.5 5C9.5 39.6 16.2 44 24 44z'/%3E%3Cpath fill='%231976D2' d='M43.6 20.5H42V20H24v8h11.3c-.8 2.2-2.2 4.2-4.1 5.6l6.2 5.2C37 39.2 44 34 44 24c0-1.3-.1-2.4-.4-3.5z'/%3E%3C/svg%3E") center/contain no-repeat}
 .mig{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between}
 .mig[hidden]{display:none}
+.login{display:grid;gap:12px;margin:4px 0 16px;padding:0!important}
+.login label{margin-bottom:4px}
+.or{display:flex;align-items:center;gap:12px;color:var(--mut);font-size:13px;margin:4px 0 14px}
+.or::before,.or::after{content:"";flex:1;height:1px;background:var(--line)}
+.ok{color:var(--brand-ink);font-size:14px;margin:10px 0 0}
+.ok:empty,.err:empty{display:none}
 .btn.danger{color:var(--acc);border-color:transparent;background:transparent}
 .btn.danger:hover{background:color-mix(in srgb,var(--acc) 10%,transparent);color:var(--acc);border-color:transparent}
 .btn.armed{background:var(--acc);color:#fff;border-color:var(--acc)}
@@ -174,6 +180,7 @@ textarea{min-height:280px;line-height:1.65;resize:vertical;font-family:Inter,san
         <button class="btn ghost" id="b-csv" type="button">Export CSV</button>
         <button class="btn ghost" id="b-bak" type="button">Back up</button>
         <label class="btn ghost" id="b-res" tabindex="0">Restore<input id="res-file" type="file" accept=".json,application/json" hidden></label>
+        <button class="btn ghost" id="b-pw" type="button" hidden>Change password</button>
         <button class="btn ghost" id="b-out" type="button" hidden>Sign out</button>
       </div>
     </div>
@@ -707,7 +714,7 @@ function saveFile(name,blob){const a=document.createElement('a');a.href=URL.crea
 function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).catch(()=>legacyCopy(t));return legacyCopy(t)}
 function legacyCopy(t){return new Promise((res,rej)=>{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();ok?res():rej()})}
 const lastBak=()=>{try{return localStorage.getItem('ortho-last-backup')}catch(e){return null}};
-function setStatus(){if(!uid)return;const b=lastBak();$('#status').textContent=`Signed in as ${user&&user.email||'you'}. `+(syncState==='pending'?'Changes waiting to sync… ':syncState==='cache'?'Offline: showing your saved copy; changes sync when you are back online. ':'All changes synced. ')+(b?'Last backup: '+b+'.':'Download a backup now and then with Back up.')}
+function setStatus(){if(!uid)return;const b=lastBak();$('#status').textContent=`Signed in as ${user&&user.email||'you'}${user&&user.emailVerified===false&&(user.providerData||[]).some(p=>p&&p.providerId==='password')?' (check your inbox to verify this email)':''}. `+(syncState==='pending'?'Changes waiting to sync… ':syncState==='cache'?'Offline: showing your saved copy; changes sync when you are back online. ':'All changes synced. ')+(b?'Last backup: '+b+'.':'Download a backup now and then with Back up.')}
 let editing=null,saving=false,dirty=false,listening=false;
 
 const fill=(el,arr,all)=>{el.innerHTML=(all?`<option value="">${esc(all)}</option>`:'')+arr.map(v=>`<option>${esc(v)}</option>`).join('')};
@@ -1026,7 +1033,12 @@ function getCfg(){if(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey)retur
 function gate(state,msg){
   document.body.classList.add('gated');$('#gate').hidden=false;const g=$('#gcard');
   if(state==='setup')g.innerHTML=`<h2>Connect your Firebase project</h2><p>In the Firebase console open <b>Project settings → General → Your apps</b>, add a Web app if there is none, and copy its <b>firebaseConfig</b>. Paste it here:</p><textarea id="cfg" spellcheck="false" placeholder="const firebaseConfig = { apiKey: &quot;…&quot;, authDomain: &quot;…&quot;, projectId: &quot;…&quot;, appId: &quot;…&quot; };"></textarea><div class="row"><button class="btn pri" id="cfg-save" type="button">Connect</button></div><p class="err" id="gerr"></p>`;
-  else if(state==='signin')g.innerHTML=`<h2>Sign in to your logbook</h2><p>Your cases and X-rays sync between your phone and computer through your Firebase project. Only your Google account can open them.</p><div class="row"><button class="btn pri gbtn" id="b-signin" type="button">Sign in with Google</button><button class="linkbtn" id="cfg-reset" type="button">Use a different Firebase project</button></div><p class="err" id="gerr"></p>`;
+  else if(state==='signin')g.innerHTML=`<h2>Sign in to your logbook</h2><p>Your cases and X-rays sync between your phone and computer through your Firebase project. Only your account can open them.</p>
+<form class="login" id="login" novalidate><div><label for="li-email">Email</label><input id="li-email" type="email" autocomplete="username" inputmode="email" autocapitalize="off" spellcheck="false"></div>
+<div><label for="li-pass">Password</label><input id="li-pass" type="password" autocomplete="current-password" minlength="8"></div>
+<div class="row"><button class="btn pri" id="b-pwin" type="submit">Sign in</button><button class="btn" id="b-pwup" type="button">Create account</button><button class="linkbtn" id="b-forgot" type="button">Forgot password?</button></div></form>
+<div class="or">or</div>
+<div class="row"><button class="btn gbtn" id="b-signin" type="button">Sign in with Google</button><button class="linkbtn" id="cfg-reset" type="button">Use a different Firebase project</button></div><p class="err" id="gerr"></p><p class="ok" id="gok"></p>`;
   else if(state==='error')g.innerHTML=`<h2>Can't open the logbook</h2><p class="err" id="gerr"></p><div class="row"><button class="btn pri" id="b-retry" type="button">Try again</button><button class="linkbtn" id="cfg-reset" type="button">Use a different Firebase project</button></div>`;
   else g.innerHTML='<h2>Opening your logbook…</h2><p>Connecting to Firebase.</p>';
   if(msg&&$('#gerr'))$('#gerr').textContent=msg;
@@ -1039,8 +1051,33 @@ $('#gate').addEventListener('click',e=>{
   else if(id==='cfg-reset'){try{localStorage.removeItem('ortho-fb-config')}catch(x){}if(window.FIREBASE_CONFIG&&window.FIREBASE_CONFIG.apiKey){toast('This site has a built-in Firebase project');return}location.reload()}
   else if(id==='b-retry')location.reload();
   else if(id==='b-signin')signIn();
+  else if(id==='b-pwup')pwAuth('up');
+  else if(id==='b-forgot')forgot();
 });
-const authMsg=e=>{const c=e&&e.code||'';return c==='auth/unauthorized-domain'?`This web address is not allowed yet. In Firebase open Authentication → Settings → Authorized domains and add ${location.hostname}.`:c==='auth/operation-not-allowed'||c==='auth/configuration-not-found'?'Google sign-in is switched off. In Firebase open Authentication → Sign-in method and enable Google.':c==='auth/network-request-failed'?'No internet connection. Connect and try again.':'Sign-in failed ('+(c||'error')+').'};
+$('#gate').addEventListener('submit',e=>{e.preventDefault();if(e.target.id==='login')pwAuth('in')});
+const gmsg=(err,ok)=>{if($('#gerr'))$('#gerr').textContent=err||'';if($('#gok'))$('#gok').textContent=ok||''};
+const pwMsg=e=>{const c=e&&e.code||'';return ['auth/invalid-credential','auth/wrong-password','auth/user-not-found','auth/invalid-login-credentials'].includes(c)?'Email or password is incorrect. If you signed up with Google, use the Google button.':
+  c==='auth/email-already-in-use'?'An account with this email already exists. Sign in instead, or use Forgot password.':c==='auth/invalid-email'?'Enter a valid email address.':c==='auth/weak-password'?'Choose a stronger password (at least 8 characters).':
+  c==='auth/too-many-requests'?'Too many attempts. Wait a few minutes or reset your password.':c==='auth/operation-not-allowed'?'Email sign-in is switched off. In Firebase open Authentication → Sign-in method and enable Email/Password.':authMsg(e)};
+async function pwAuth(mode){
+  const em=$('#li-email').value.trim(),pw=$('#li-pass').value;
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){gmsg('Enter a valid email address.');$('#li-email').focus();return}
+  if(pw.length<(mode==='up'?8:1)){gmsg(mode==='up'?'Choose a password of at least 8 characters.':'Enter your password.');$('#li-pass').focus();return}
+  gmsg('',mode==='up'?'Creating your account…':'Signing in…');
+  try{if(mode==='up'){const r=await A.createUserWithEmailAndPassword(auth,em,pw);A.sendEmailVerification(r.user).catch(()=>{})}else await A.signInWithEmailAndPassword(auth,em,pw)}
+  catch(e){gmsg(pwMsg(e))}
+}
+async function forgot(){
+  const em=$('#li-email').value.trim();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(em)){gmsg('Type your email address above first, then press Forgot password.');$('#li-email').focus();return}
+  try{await A.sendPasswordResetEmail(auth,em);gmsg('','If an account exists for '+em+', a reset link is on its way. Check your inbox and spam folder.')}
+  catch(e){gmsg(e&&e.code==='auth/user-not-found'?'':pwMsg(e),e&&e.code==='auth/user-not-found'?'If an account exists for '+em+', a reset link is on its way.':'')}
+}
+$('#b-pw').addEventListener('click',async()=>{
+  if(!user||!user.email)return;
+  try{await A.sendPasswordResetEmail(auth,user.email);toast('Password change link sent to '+user.email)}catch(e){toast(pwMsg(e))}
+});
+const authMsg=e=>{const c=e&&e.code||'';return c==='auth/unauthorized-domain'?`This web address is not allowed yet. In Firebase open Authentication → Settings → Authorized domains and add ${location.hostname}.`:c==='auth/operation-not-allowed'||c==='auth/configuration-not-found'?'This sign-in method is switched off. In Firebase open Authentication → Sign-in method and enable it.':c==='auth/network-request-failed'?'No internet connection. Connect and try again.':'Sign-in failed ('+(c||'error')+').'};
 async function signIn(){
   const p=new A.GoogleAuthProvider();p.setCustomParameters({prompt:'select_account'});
   try{await A.signInWithPopup(auth,p)}
@@ -1049,7 +1086,7 @@ async function signIn(){
 }
 $('#b-out').addEventListener('click',()=>{if(auth)A.signOut(auth)});
 function openLogbook(){
-  uid=user.uid;loaded=false;document.body.classList.remove('gated');$('#gate').hidden=true;$('#b-out').hidden=false;
+  uid=user.uid;loaded=false;document.body.classList.remove('gated');$('#gate').hidden=true;$('#b-out').hidden=false;$('#b-pw').hidden=!(user.providerData||[]).some(p=>p&&p.providerId==='password');
   $('#status').textContent='Loading your cases…';
   if(unsub)unsub();
   const timer=setTimeout(()=>{if(!loaded)$('#status').textContent='Still connecting. Your cases will appear when the connection returns.'},10000);
@@ -1059,7 +1096,7 @@ function openLogbook(){
   },e=>{clearTimeout(timer);loaded=true;$('#status').textContent=fbErr(e);render()});
   fillForm({});renderFilms();render();checkLocal();
 }
-function closeLogbook(){if(unsub)unsub();unsub=null;uid=null;cases=[];loaded=false;for(const k in urls)delete urls[k];$('#b-out').hidden=true;$('#mig').hidden=true;fillForm({});render()}
+function closeLogbook(){if(unsub)unsub();unsub=null;uid=null;cases=[];loaded=false;for(const k in urls)delete urls[k];$('#b-out').hidden=true;$('#b-pw').hidden=true;$('#mig').hidden=true;fillForm({});render()}
 (async()=>{
   const cfg=getCfg();if(!cfg){gate('setup');return}
   gate('loading');
