@@ -33,10 +33,20 @@ jobs:
           fi
           printf '%s' "$SA" > "$RUNNER_TEMP/sa.json"
 
-      - name: Deploy hosting and Firestore rules
+      - name: Show which service account is used
+        run: |
+          node -e 'const k=require(process.env.RUNNER_TEMP+"/sa.json");console.log("Service account: "+k.client_email);console.log("Project: "+k.project_id);if(k.project_id!=="orthopedic-logbook"){console.log("::error::This key belongs to project "+k.project_id+", not orthopedic-logbook.");process.exit(1)}'
+
+      - name: Deploy app to Firebase Hosting
         env:
           GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
-        run: npx --yes firebase-tools@13.35.1 deploy --only hosting,firestore:rules --project orthopedic-logbook --non-interactive
+        run: npx --yes firebase-tools@13.35.1 deploy --only hosting --project orthopedic-logbook --non-interactive
+
+      - name: Deploy Firestore security rules
+        if: always()
+        env:
+          GOOGLE_APPLICATION_CREDENTIALS: ${{ runner.temp }}/sa.json
+        run: npx --yes firebase-tools@13.35.1 deploy --only firestore:rules --project orthopedic-logbook --non-interactive
 
       - name: Remove credentials
         if: always()
