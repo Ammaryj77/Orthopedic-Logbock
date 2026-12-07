@@ -8,9 +8,8 @@ A surgical logbook that runs in the browser: log operations, attach X-rays, dict
 
 1. Go to https://console.firebase.google.com and click **Create a project** (Google Analytics is not needed). The free Spark plan is enough.
 2. **Add a web app:** Project overview → the **</>** (Web) icon → give it a name → **Register app**. Copy the `firebaseConfig` it shows.
-3. **Turn on sign-in:** Build → **Authentication** → Get started → **Sign-in method**:
-   - **Email/Password** → Enable → Save (for signing in with an email and password).
-   - **Google** → Enable → Save (optional, for the Sign in with Google button).
+3. **Turn on email sign-in:** Build → **Authentication** → Get started → **Sign-in method**:
+   - **Email/Password** → Enable → Save.
    - Optional: **Templates** lets you change the wording of the password-reset and verification emails.
 4. **Allow the website address:** Authentication → **Settings** → **Authorized domains** → Add domain → `ammaryj77.github.io`.
 5. **Create the database:** Build → **Firestore Database** → Create database → choose a location near you → start in **production mode**.
@@ -24,7 +23,7 @@ Firebase **Storage is not used** (it needs a paid plan). X-rays are compressed t
 - **Create account** with any email and a password of at least 8 characters; a verification email is sent.
 - **Forgot password?** on the sign-in screen sends a reset link.
 - **Change password** (in the header while signed in) sends a link to set a new password.
-- An email/password account and a Google account are separate logbooks, even with the same email. Use Back up and Restore to move cases between them.
+- To move cases from another account, Back up while signed in to it, then Restore after signing in to the new one.
 
 ## Where data is kept
 
@@ -40,7 +39,7 @@ Your logbook contains patient information. Check that your hospital allows stori
 
 This repository holds only the app. Do not commit backup files, PDFs, CSV exports or images. The `.gitignore` blocks those file types.
 
-To lock the database to your own Google account only, change the rule condition in `firestore.rules` to:
+To lock the database to your own email address only, change the rule condition in `firestore.rules` to:
 
 ```
 request.auth != null && request.auth.uid == uid && request.auth.token.email == "you@example.com"
