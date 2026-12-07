@@ -1,0 +1,8 @@
+# Never commit patient data: backups, exports and reports stay off GitHub
+*.json
+*.csv
+*.pdf
+*.png
+*.jpg
+*.jpeg
+*.dcm
