@@ -55,11 +55,7 @@ Your logbook contains patient information. Check that your hospital allows stori
 
 This repository holds only the app. Do not commit backup files, PDFs, CSV exports or images. The `.gitignore` blocks those file types.
 
-To lock the database to your own email address only, change the rule condition in `firestore.rules` to:
-
-```
-request.auth != null && request.auth.uid == uid && request.auth.token.email == "you@example.com"
-```
+The database is locked to the owner's email address in `firestore.rules`. To change the owner, edit the address there and push; the GitHub workflow applies the new rules to Firebase.
 
 ## Dictation
 
