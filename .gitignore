@@ -6,3 +6,6 @@
 *.jpg
 *.jpeg
 *.dcm
+
+# Firebase project settings are not patient data
+!firebase.json

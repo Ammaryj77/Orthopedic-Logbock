@@ -18,6 +18,22 @@ A surgical logbook that runs in the browser: log operations, attach X-rays, dict
 
 Firebase **Storage is not used** (it needs a paid plan). X-rays are compressed to under 1 MB and kept in Firestore with the case.
 
+## Automatic deploys (GitHub → Firebase)
+
+Every push to `main` runs `.github/workflows/firebase-deploy.yml`, which:
+
+- publishes the app to **Firebase Hosting**: https://orthopedic-logbook.web.app
+- applies `firestore.rules` to the Firestore database
+
+One-time setup:
+
+1. Firebase console → ⚙ **Project settings** → **Service accounts** → **Generate new private key** → **Generate key**. A `.json` file downloads. Treat it like a password.
+2. Google Cloud console → **IAM** (https://console.cloud.google.com/iam-admin/iam?project=orthopedic-logbook) → find the account ending in `firebase-adminsdk-…@orthopedic-logbook.iam.gserviceaccount.com` → ✏ **Edit** → **Add another role** three times: **Firebase Hosting Admin**, **Firebase Rules Admin**, **Service Usage Consumer** → **Save**.
+3. GitHub → this repository → **Settings** → **Secrets and variables** → **Actions** → **New repository secret**. Name: `FIREBASE_SERVICE_ACCOUNT`. Value: the whole contents of the `.json` file. **Add secret**. Then delete the `.json` file from your computer.
+4. GitHub → **Actions** → **Deploy to Firebase** → **Run workflow**.
+
+Once the app works at https://orthopedic-logbook.web.app, this repository can be made private; GitHub Pages then stops, and Firebase Hosting keeps serving the app.
+
 ## Accounts
 
 - **Create account** with any email and a password of at least 8 characters; a verification email is sent.
