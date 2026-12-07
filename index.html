@@ -93,6 +93,14 @@ body.gated .app,body.gated #b-new,body.gated #b-csv,body.gated #b-bak,body.gated
 ul.list{list-style:none;margin:0;padding:0;display:grid;gap:6px}
 .list li button{all:unset;box-sizing:border-box;display:grid;grid-template-columns:52px minmax(0,1fr) auto;gap:14px;width:100%;padding:10px;border-radius:14px;cursor:pointer;transition:background .15s}
 .list li button:hover{background:var(--soft)}
+.list li{position:relative;border-radius:14px;overflow:hidden}
+.list li .sw-del{all:unset;position:absolute;inset:0 0 0 auto;width:84px;display:grid;place-items:center;background:#e5383b;color:#fff;cursor:pointer;visibility:hidden}
+.list li.sw .sw-del,.list li.open .sw-del{visibility:visible}
+.list li .sw-del:focus-visible{outline:2px solid #fff;outline-offset:-4px}
+.list li.sw>button[data-id],.list li.open>button[data-id]{background:var(--card);position:relative;z-index:1}
+.list li.on.sw>button[data-id],.list li.on.open>button[data-id]{background:var(--tint)}
+.list li>button[data-id]{touch-action:pan-y;transition:background .15s,transform .22s ease}
+.list li.drag>button[data-id]{transition:none}
 .list li button:focus-visible{outline:2px solid var(--brand)}
 .list li.on button{background:var(--tint)}
 .d{font-family:Manrope,sans-serif;line-height:1;background:var(--soft);border-radius:12px;display:grid;place-content:center;text-align:center;height:52px}
@@ -738,7 +746,7 @@ function renderList(){
   const a=sorted(shown()).filter(c=>(!fc||c.cat===fc)&&(!fr||c.role===fr)&&(!q||[c.proc,c.diag,c.impl,c.pt,c.hosp,c.sup,c.report].join(' ').toLowerCase().includes(q)));
   $('#exnote').hidden=!!cases.length||!loaded;
   $('#list').innerHTML=a.length?a.map(c=>{const d=fmt(c.date),nx=(c.xrays||[]).length;
-    return `<li class="${editing&&editing.id===c.id?'on':''}"><button type="button" data-id="${esc(c.id)}"><span class="d"><b>${d.day}</b><small>${esc(d.mon)} ${esc(d.yr)}</small></span><span><div class="t">${esc(c.proc||'Untitled case')}</div><div class="s">${esc([c.cat,c.side!=='—'?c.side:'',c.role].filter(Boolean).join(' · '))}</div></span><span class="k">${nx?nx+' X-ray'+(nx>1?'s':''):''}</span></button></li>`}).join(''):'<li class="empty">No cases match.</li>';
+    return `<li class="${editing&&editing.id===c.id?'on':''}"><button type="button" data-id="${esc(c.id)}"><span class="d"><b>${d.day}</b><small>${esc(d.mon)} ${esc(d.yr)}</small></span><span><div class="t">${esc(c.proc||'Untitled case')}</div><div class="s">${esc([c.cat,c.side!=='—'?c.side:'',c.role].filter(Boolean).join(' · '))}</div></span><span class="k">${nx?nx+' X-ray'+(nx>1?'s':''):''}</span></button>${c.id.startsWith('ex')?'':`<button type="button" class="sw-del" data-del="${esc(c.id)}" aria-label="Delete case" tabindex="-1"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2m3 0-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/></svg></button>`}</li>`}).join(''):'<li class="empty">No cases match.</li>';
 }
 function render(){renderStats();renderList()}
 
@@ -794,13 +802,19 @@ async function save(){
 async function del(){
   const b=$('#b-del');
   if(!b.classList.contains('armed')){b.classList.add('armed');b.textContent='Confirm delete';setTimeout(()=>{b.classList.remove('armed');b.textContent='Delete'},4000);return}
-  const id=editing.id;
+  await deleteCase(editing.id);
+}
+async function deleteCase(id){
+  if(!id||id.startsWith('ex'))return;
+  const isOpen=editing&&editing.id===id;
   try{
     const old=cases.find(x=>x.id===id);
     await settle(F.deleteDoc(userDoc('cases',id)));
-    for(const f of [...(old?.xrays||[]),...editing.xrays])if(f.id)F.deleteDoc(userDoc('images',f.id)).catch(()=>{});
-    cases=cases.filter(x=>x.id!==id);render();fillForm({});document.body.classList.remove('editing');toast('Case deleted');
-  }catch(e){toast(fbErr(e))}
+    for(const f of [...(old?.xrays||[]),...(isOpen?editing.xrays:[])])if(f.id)F.deleteDoc(userDoc('images',f.id)).catch(()=>{});
+    cases=cases.filter(x=>x.id!==id);
+    if(isOpen){fillForm({});document.body.classList.remove('editing')}
+    render();toast('Case deleted');
+  }catch(e){toast(fbErr(e));render()}
 }
 
 async function upload(files){
@@ -825,6 +839,36 @@ function toCSV(){
   return [H.map(q).join(',')].concat(sorted(cases).map(c=>[c.date,c.proc,c.cat,c.side,c.urg,c.dur,c.pt,c.age,c.sex,c.diag,c.role,c.sup,c.hosp,c.comp,c.impl,(c.xrays||[]).length,c.report].map(q).join(','))).join('\r\n');
 }
 
+const SW=84;let swOpen=null,sw=null,swJust=false;
+function swSet(li,x){const b=li.querySelector('[data-id]');b.style.transform=x?`translateX(${x}px)`:''}
+function swClose(li){if(!li)return;li.classList.remove('open');swSet(li,0);li.querySelector('.sw-del').tabIndex=-1;setTimeout(()=>{if(!li.classList.contains('open'))li.classList.remove('sw')},230);if(swOpen===li)swOpen=null}
+function swOpenRow(li){if(swOpen&&swOpen!==li)swClose(swOpen);li.classList.add('sw','open');swSet(li,-SW);li.querySelector('.sw-del').tabIndex=0;swOpen=li}
+$('#list').addEventListener('pointerdown',e=>{
+  const b=e.target.closest('[data-id]');if(!b||(e.pointerType==='mouse'&&e.button!==0))return;
+  const li=b.parentElement;if(!li.querySelector('.sw-del'))return;
+  sw={li,b,x0:e.clientX,y0:e.clientY,base:li.classList.contains('open')?-SW:0,dx:0,on:false,id:e.pointerId};
+});
+$('#list').addEventListener('pointermove',e=>{
+  if(!sw||e.pointerId!==sw.id)return;
+  const dx=e.clientX-sw.x0,dy=e.clientY-sw.y0;
+  if(!sw.on){if(Math.abs(dy)>10&&Math.abs(dy)>Math.abs(dx)){sw=null;return}
+    if(Math.abs(dx)<8)return;
+    sw.on=true;sw.b.setPointerCapture(e.pointerId);if(swOpen&&swOpen!==sw.li)swClose(swOpen);sw.li.classList.add('sw','drag')}
+  sw.dx=dx;let x=sw.base+dx;if(x>0)x=0;if(x<-SW)x=-SW-(-SW-x)*.3;swSet(sw.li,x);
+});
+function swEnd(e){
+  if(!sw||e.pointerId!==sw.id)return;const s=sw;sw=null;if(!s.on)return;
+  s.li.classList.remove('drag');swJust=true;setTimeout(()=>swJust=false,50);
+  (s.base+s.dx<-SW/2)?swOpenRow(s.li):swClose(s.li);
+}
+$('#list').addEventListener('pointerup',swEnd);
+$('#list').addEventListener('pointercancel',swEnd);
+document.addEventListener('pointerdown',e=>{if(swOpen&&!swOpen.contains(e.target))swClose(swOpen)});
+$('#list').addEventListener('click',e=>{
+  if(swJust){e.stopImmediatePropagation();return}
+  const d=e.target.closest('[data-del]');if(d){e.stopImmediatePropagation();d.disabled=true;deleteCase(d.dataset.del);return}
+  const o=e.target.closest('li.open');if(o){e.stopImmediatePropagation();swClose(o)}
+});
 $('#list').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(!b)return;const c=shown().find(x=>x.id===b.dataset.id);if(c)openCase(c)});
 for(const id of ['#q','#fc','#fr'])$(id).addEventListener('input',renderList);
 $('#b-new').addEventListener('click',newCase);
