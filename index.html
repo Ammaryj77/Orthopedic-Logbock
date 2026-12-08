@@ -205,7 +205,7 @@ textarea{min-height:280px;line-height:1.65;resize:vertical;font-family:Inter,san
     <div id="mig" class="ex mig" hidden><span id="mig-t"></span><button class="btn pri" id="b-mig" type="button">Upload them</button></div>
     <div id="exnote" class="ex" hidden>These are examples so you can see how it works. They disappear when you save your first case.</div>
     <ul class="list" id="list"></ul>
-    <p class="ver">Swipe a case left to delete it · Version 2026-12-08c</p>
+    <p class="ver">Swipe a case left to delete it · Version 2026-12-08d</p>
     <p class="note" id="status">Opening your logbook…</p>
   </section>
 
@@ -721,7 +721,7 @@ function saveFile(name,blob){const a=document.createElement('a');a.href=URL.crea
 function copyText(t){if(navigator.clipboard&&navigator.clipboard.writeText)return navigator.clipboard.writeText(t).catch(()=>legacyCopy(t));return legacyCopy(t)}
 function legacyCopy(t){return new Promise((res,rej)=>{const ta=document.createElement('textarea');ta.value=t;ta.style.position='fixed';ta.style.opacity='0';document.body.append(ta);ta.select();let ok=false;try{ok=document.execCommand('copy')}catch(e){}ta.remove();ok?res():rej()})}
 const lastBak=()=>{try{return localStorage.getItem('ortho-last-backup')}catch(e){return null}};
-function setStatus(){if(!uid)return;const b=lastBak();$('#status').textContent=`Signed in as ${user&&user.email||'you'}${user&&user.emailVerified===false&&(user.providerData||[]).some(p=>p&&p.providerId==='password')?' (check your inbox to verify this email)':''}. `+(syncState==='pending'?'Changes waiting to sync… ':syncState==='cache'?'Offline: showing your saved copy; changes sync when you are back online. ':'All changes synced. ')+(b?'Last backup: '+b+'.':'Download a backup now and then with Back up.')+(syncState==='cache'&&connErr?' '+connErr:'')}
+function setStatus(){if(!uid)return;const b=lastBak();$('#status').textContent=`Signed in as ${user&&user.email||'you'}${user&&user.emailVerified===false&&(user.providerData||[]).some(p=>p&&p.providerId==='password')?' (check your inbox to verify this email)':''}. `+(syncState==='pending'?'Changes waiting to sync… ':syncState==='cache'?'Offline: showing your saved copy; changes sync when you are back online. ':'All changes synced. ')+(b?'Last backup: '+b+'.':'Download a backup now and then with Back up.')+(connErr?' '+connErr:'')}
 let editing=null,saving=false,dirty=false,listening=false;
 
 const fill=(el,arr,all)=>{el.innerHTML=(all?`<option value="">${esc(all)}</option>`:'')+arr.map(v=>`<option>${esc(v)}</option>`).join('')};
@@ -1136,14 +1136,22 @@ function openLogbook(){
   $('#status').textContent='Loading your cases…';
   if(unsub)unsub();
   const timer=setTimeout(()=>{if(!loaded)$('#status').textContent='Still connecting. Your cases will appear when the connection returns.'},10000);
-  const probe=setTimeout(async()=>{if(syncState!=='cache'||uid!==user.uid)return;
-    try{await Promise.race([F.getDocsFromServer(F.collection(db,'users',uid,'cases')),new Promise((_,r)=>setTimeout(()=>r({code:'timeout',message:'no answer from the server in 15 s'}),15000))]);}
-    catch(e){connErr=`[Connection problem: ${e&&e.code||''} ${e&&e.message||e}]`;setStatus()}},8000);
+  const myUid=uid;setTimeout(()=>{if(uid===myUid&&(!loaded||syncState==='cache'))diagnose()},6000);
   unsub=F.onSnapshot(F.collection(db,'users',uid,'cases'),{includeMetadataChanges:true},snap=>{
     clearTimeout(timer);cases=snap.docs.map(d=>({...d.data(),id:d.id}));loaded=true;
-    syncState=snap.metadata.hasPendingWrites?'pending':snap.metadata.fromCache?'cache':'ok';setStatus();render();
+    syncState=snap.metadata.hasPendingWrites?'pending':snap.metadata.fromCache?'cache':'ok';if(syncState==='ok')connErr='';setStatus();render();
   },e=>{clearTimeout(timer);loaded=true;$('#status').textContent=fbErr(e);render()});
   fillForm({});renderFilms();render();checkLocal();
+}
+async function diagnose(){
+  const to=(p,ms,w)=>Promise.race([p,new Promise((_,r)=>setTimeout(()=>r({code:'timeout',message:w+' did not answer in '+ms/1000+' s'}),ms))]);
+  const out=['online='+navigator.onLine];connErr='[Checking connection…]';setStatus();
+  try{await to(fetch('https://firestore.googleapis.com/',{mode:'no-cors',cache:'no-store'}),10000,'firestore.googleapis.com');out.push('server reachable')}
+  catch(e){out.push('server NOT reachable ('+(e&&e.message||e)+')')}
+  try{const t=await to(user.getIdToken(),10000,'sign-in token');out.push(t?'token ok':'no token')}catch(e){out.push('token error '+(e&&e.code||e&&e.message||e))}
+  try{const q=await to(F.getDocsFromServer(F.collection(db,'users',uid,'cases')),20000,'database');out.push('database read ok: '+q.size+' cases')}
+  catch(e){out.push('database read failed: '+(e&&e.code||'')+' '+(e&&e.message||e))}
+  connErr='[Check: '+out.join(' · ')+']';setStatus();
 }
 function closeLogbook(){if(unsub)unsub();unsub=null;uid=null;cases=[];loaded=false;for(const k in urls)delete urls[k];$('#b-out').hidden=true;$('#b-pw').hidden=true;$('#mig').hidden=true;fillForm({});render()}
 (async()=>{
