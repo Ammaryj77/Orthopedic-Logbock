@@ -205,7 +205,7 @@ textarea{min-height:280px;line-height:1.65;resize:vertical;font-family:Inter,san
     <div id="mig" class="ex mig" hidden><span id="mig-t"></span><button class="btn pri" id="b-mig" type="button">Upload them</button></div>
     <div id="exnote" class="ex" hidden>These are examples so you can see how it works. They disappear when you save your first case.</div>
     <ul class="list" id="list"></ul>
-    <p class="ver">Swipe a case left to delete it · Version 2026-12-08</p>
+    <p class="ver">Swipe a case left to delete it · Version 2026-12-08b</p>
     <p class="note" id="status">Opening your logbook…</p>
   </section>
 
@@ -1151,7 +1151,7 @@ function closeLogbook(){if(unsub)unsub();unsub=null;uid=null;cases=[];loaded=fal
     A=au;F=fs;
     const app=ap.initializeApp(cfg);
     auth=au.getAuth(app);
-    try{db=fs.initializeFirestore(app,{localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})})}catch(e){db=fs.getFirestore(app)}
+    try{db=fs.initializeFirestore(app,{experimentalForceLongPolling:true,localCache:fs.persistentLocalCache({tabManager:fs.persistentMultipleTabManager()})})}catch(e){try{db=fs.initializeFirestore(app,{experimentalForceLongPolling:true})}catch(e2){db=fs.getFirestore(app)}}
     au.onAuthStateChanged(auth,u=>{user=u;if(u)openLogbook();else{closeLogbook();gate('signin')}});
   }catch(e){
     const c=e&&e.code||'';
