@@ -1136,7 +1136,7 @@ function openLogbook(){
   $('#status').textContent='Loading your cases…';
   if(unsub)unsub();
   const timer=setTimeout(()=>{if(!loaded)$('#status').textContent='Still connecting. Your cases will appear when the connection returns.'},10000);
-  const myUid=uid;setTimeout(()=>{if(uid===myUid&&(!loaded||syncState==='cache'))diagnose()},6000);
+  const myUid=uid;setTimeout(()=>{if(uid===myUid&&(!loaded||syncState!=='ok'))diagnose()},6000);
   unsub=F.onSnapshot(F.collection(db,'users',uid,'cases'),{includeMetadataChanges:true},snap=>{
     clearTimeout(timer);cases=snap.docs.map(d=>({...d.data(),id:d.id}));loaded=true;
     syncState=snap.metadata.hasPendingWrites?'pending':snap.metadata.fromCache?'cache':'ok';if(syncState==='ok')connErr='';setStatus();render();
