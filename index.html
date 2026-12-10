@@ -142,6 +142,13 @@ label{display:block;font-size:13px;font-weight:500;color:var(--mut);margin-botto
 .rep{position:relative;clear:both}
 textarea{min-height:280px;line-height:1.65;resize:vertical;font-family:Inter,sans-serif;padding:14px 16px}
 .rtools{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px;clear:both}
+.fmt{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:6px;margin-bottom:8px;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+.fmt button{min-width:40px;min-height:36px;padding:0 10px;border:1px solid transparent;border-radius:10px;background:transparent;cursor:pointer;font-weight:600;font-size:14px;display:inline-flex;align-items:center;justify-content:center;gap:6px}
+.fmt button:hover{background:var(--soft);border-color:var(--line)}
+.fmt button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+.fmt .gl{font-size:16px;line-height:1}
+.fmt .sep{width:1px;align-self:stretch;margin:4px 4px;background:var(--line)}
+@media(max-width:560px){.fmt .lbl{display:none}}
 .mic{border-color:transparent;background:color-mix(in srgb,var(--acc) 12%,var(--card));color:var(--acc)}
 .mic:hover{color:var(--acc);border-color:var(--acc)}
 .mic::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 22%,transparent)}
@@ -255,6 +262,17 @@ textarea{min-height:280px;line-height:1.65;resize:vertical;font-family:Inter,san
             <button class="btn" id="b-copy" type="button">Copy note</button>
           </div>
           <div class="rep">
+            <div class="fmt" role="toolbar" aria-label="Format operation note" aria-controls="f-report">
+              <button type="button" data-fmt="num" title="Numbered list (1. 2. 3.)" aria-label="Numbered list"><span class="gl">1.</span><span class="lbl">Numbers</span></button>
+              <button type="button" data-fmt="alpha" title="Lettered list (a. b. c.)" aria-label="Lettered list"><span class="gl">a.</span><span class="lbl">Letters</span></button>
+              <button type="button" data-fmt="•" title="Bullet list (•)" aria-label="Bullet list"><span class="gl">•</span><span class="lbl">Bullets</span></button>
+              <button type="button" data-fmt="–" title="Dash list (–)" aria-label="Dash list"><span class="gl">–</span><span class="lbl">Dashes</span></button>
+              <button type="button" data-fmt="»" title="Arrow list (»)" aria-label="Arrow list"><span class="gl">»</span><span class="lbl">Arrows</span></button>
+              <span class="sep" aria-hidden="true"></span>
+              <button type="button" data-fmt="out" title="Decrease indent (Shift+Tab)" aria-label="Decrease indent"><span class="gl">⇤</span></button>
+              <button type="button" data-fmt="in" title="Increase indent (Tab)" aria-label="Increase indent"><span class="gl">⇥</span></button>
+              <button type="button" data-fmt="clear" title="Remove list markers and indents" aria-label="Clear formatting"><span class="gl">✕</span><span class="lbl">Clear</span></button>
+            </div>
             <label for="f-report" style="position:absolute;left:-9999px">Operation note</label>
             <textarea id="f-report" placeholder="Type or dictate the operation note"></textarea>
             <div class="partial" id="partial" aria-live="polite"></div>
@@ -901,6 +919,57 @@ $('#films').addEventListener('drop',e=>{e.preventDefault();$('#drop')?.classList
 const closeLb=()=>$('#lb').classList.remove('on');
 $('#lb-x').addEventListener('click',closeLb);$('#lb').addEventListener('click',e=>{if(e.target.id==='lb')closeLb()});
 addEventListener('keydown',e=>{if(e.key==='Escape')closeLb();if((e.ctrlKey||e.metaKey)&&e.key==='s'){e.preventDefault();save()}});
+/* ---- Operation note formatting (plain-text lists, so copy/CSV/PDF keep them) ---- */
+const LIST_RE=/^([ \t]*)(?:(\d+)[.)]|([a-z])[.)]|([•–»]))[ \t]+/;
+function lineInfo(l){const m=l.match(LIST_RE);if(!m)return{ind:(l.match(/^[ \t]*/)[0]),type:null,body:l.replace(/^[ \t]*/,'')};
+  return{ind:m[1],type:m[2]?'num':m[3]?'alpha':m[4],body:l.slice(m[0].length)}}
+function marker(type,i){return type==='num'?(i+1)+'.':type==='alpha'?String.fromCharCode(97+i%26)+'.':type}
+function replaceSel(ta,a,b,text,selA,selB){
+  ta.focus();ta.setSelectionRange(a,b);
+  let ok=false;try{ok=document.execCommand('insertText',false,text)}catch(e){}
+  if(!ok||ta.value.slice(a,a+text.length)!==text){ta.setRangeText(text,a,b,'end');ta.dispatchEvent(new Event('input',{bubbles:true}))}
+  ta.setSelectionRange(selA,selB)}
+function selLines(ta){const v=ta.value;let a=v.lastIndexOf('\n',ta.selectionStart-1)+1;
+  let e=ta.selectionEnd;if(e>ta.selectionStart&&v[e-1]==='\n')e--;let b=v.indexOf('\n',e);if(b<0)b=v.length;return[a,b]}
+function renumber(lines){/* renumber numbered/lettered items within the selection, per indent level */
+  const cnt={};
+  return lines.map(l=>{const f=lineInfo(l);
+    for(const k in cnt)if(k.length>f.ind.length||(!f.type&&k.length>=f.ind.length&&l.trim()))delete cnt[k];
+    if(f.type!=='num'&&f.type!=='alpha'){if(f.type)delete cnt[f.ind];return l}
+    const c=cnt[f.ind];const i=c&&c.t===f.type?c.i+1:0;cnt[f.ind]={t:f.type,i};
+    return f.ind+marker(f.type,i)+' '+f.body})}
+function formatNote(kind){
+  const ta=$('#f-report');const[a,b]=selLines(ta);const src=ta.value.slice(a,b).split('\n');let out;
+  if(kind==='in'||kind==='out'){
+    out=src.map(l=>{if(!l.trim())return l;return kind==='in'?'    '+l:l.replace(/^(\t| {1,4})/,'')});
+  }else if(kind==='clear'){
+    out=src.map(l=>lineInfo(l).body);
+  }else{
+    const items=src.filter(l=>l.trim());const all=items.length&&items.every(l=>lineInfo(l).type===kind);
+    let i=0;out=src.map(l=>{if(!l.trim()&&src.length>1)return l;const f=lineInfo(l);
+      return all?f.ind+f.body:f.ind+marker(kind,i++)+' '+f.body});
+  }
+  const txt=renumber(out).join('\n');
+  if(txt===ta.value.slice(a,b)){ta.focus();return}
+  const caret=ta.selectionStart===ta.selectionEnd;
+  replaceSel(ta,a,b,txt,caret?a+txt.length:a,a+txt.length);
+}
+$('.fmt').addEventListener('mousedown',e=>{if(e.target.closest('button'))e.preventDefault()});
+$('.fmt').addEventListener('click',e=>{const bt=e.target.closest('button[data-fmt]');if(bt)formatNote(bt.dataset.fmt)});
+$('#f-report').addEventListener('keydown',e=>{
+  const ta=e.currentTarget;
+  if(e.key==='Tab'&&!e.altKey&&!e.ctrlKey&&!e.metaKey){
+    const[a]=selLines(ta);const cur=ta.value.slice(a,ta.value.indexOf('\n',a)<0?ta.value.length:ta.value.indexOf('\n',a));
+    if(ta.selectionStart!==ta.selectionEnd||lineInfo(cur).type){e.preventDefault();formatNote(e.shiftKey?'out':'in')}
+    return}
+  if(e.key!=='Enter'||e.shiftKey||e.isComposing||ta.selectionStart!==ta.selectionEnd)return;
+  const p=ta.selectionStart,v=ta.value,a=v.lastIndexOf('\n',p-1)+1,line=v.slice(a,p);const f=lineInfo(line);
+  if(!f.type)return;e.preventDefault();
+  if(!f.body.trim()){replaceSel(ta,a,p,f.ind,a+f.ind.length,a+f.ind.length);return}/* empty item ends the list */
+  const m=line.match(LIST_RE);let next;
+  if(f.type==='num')next=(+m[2]+1)+'.';else if(f.type==='alpha')next=String.fromCharCode(97+(m[3].charCodeAt(0)-96)%26)+'.';else next=f.type;
+  const ins='\n'+f.ind+next+' ';replaceSel(ta,p,p,ins,p+ins.length,p+ins.length);
+});
 $('#b-tpl').addEventListener('click',()=>{const ta=$('#f-report');ta.value=ta.value.trim()?ta.value.replace(/\s*$/,'\n\n')+TEMPLATE:TEMPLATE;ta.focus();ta.setSelectionRange(12,12);dirty=true;saveDraft()});
 $('#b-copy').addEventListener('click',()=>{const c=readForm();const head=[c.proc,c.side!=='—'?c.side:'',c.date].filter(Boolean).join(' · ');
   copyText(head+'\n\n'+c.report).then(()=>toast('Note copied'),()=>toast('Copy blocked: select the text and copy'))});
@@ -981,7 +1050,14 @@ async function savePdf(){
     }
     if(c.report.trim()){
       y+=4;sec('Operation note');doc.setFont('helvetica','normal');doc.setFontSize(10.5);
-      for(const ln of doc.splitTextToSize(c.report.trim(),CW)){ensure(5.2);doc.text(ln,M,y);y+=5.2}
+      for(const raw of c.report.trim().split('\n')){
+        const l=raw.replace(/\t/g,'    ');if(!l.trim()){y+=5.2;continue}
+        const m=l.match(LIST_RE),ind=doc.getTextWidth((m?m[1]:l.match(/^ */)[0]));
+        if(m){const mk=l.slice(m[1].length,m[0].length).trim(),mw=Math.max(doc.getTextWidth(mk+' '),5);
+          const parts=doc.splitTextToSize(l.slice(m[0].length),CW-ind-mw);
+          parts.forEach((ln,i)=>{ensure(5.2);if(!i)doc.text(mk,M+ind,y);doc.text(ln,M+ind+mw,y);y+=5.2})}
+        else for(const ln of doc.splitTextToSize(l.trim(),CW-ind)){ensure(5.2);doc.text(ln,M+ind,y);y+=5.2}
+      }
     }
     const n=doc.getNumberOfPages();
     for(let i=1;i<=n;i++){doc.setPage(i);doc.setFontSize(8.5);doc.setTextColor(120,132,138);
