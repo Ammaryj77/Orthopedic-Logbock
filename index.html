@@ -149,6 +149,48 @@ textarea{min-height:280px;line-height:1.65;resize:vertical;font-family:Inter,san
 .fmt .gl{font-size:16px;line-height:1}
 .fmt .sep{width:1px;align-self:stretch;margin:4px 4px;background:var(--line)}
 @media(max-width:560px){.fmt .lbl{display:none}}
+.ai{border-color:transparent;background:color-mix(in srgb,var(--brand) 12%,var(--card));color:var(--brand-ink)}
+.ai:hover{border-color:var(--brand)}
+.ai[disabled]{opacity:.7;cursor:progress}
+.dset{border:1px solid var(--line);border-radius:16px;padding:16px;margin-bottom:12px;background:var(--soft)}
+.dset h3{font-size:15px;margin:0 0 6px}
+.dset h3+.note{margin-top:0}
+.dset .note{margin:0 0 10px}
+.dset textarea{min-height:110px;font-size:15px;line-height:1.5;margin-bottom:6px;background:var(--card)}
+.dset input{background-color:var(--card)}
+.dset hr{border:0;border-top:1px solid var(--line);margin:16px 0}
+.dset .row{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.chk{display:flex;align-items:center;gap:10px;font-size:14px;margin-top:10px;cursor:pointer}
+.chk input{width:20px;height:20px;min-height:0;padding:0;accent-color:var(--brand)}
+.dset code{font-size:13px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:1px 5px}
+.airev{border:1px solid var(--brand);border-radius:16px;background:var(--card);margin-bottom:8px;overflow:hidden}
+.arhead{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:12px 14px;background:var(--tint);color:var(--brand-ink);font-size:14px}
+.arhead b{font-size:15px}
+.arhead .sp{flex:1}
+.leg{display:flex;gap:8px;font-size:13px}
+.arbtns{display:flex;flex-wrap:wrap;gap:8px}
+.arbtns .btn{min-height:36px;padding:0 14px;font-size:14px}
+.arbody{white-space:pre-wrap;word-wrap:break-word;line-height:1.9;padding:14px 16px;font-size:16px;max-height:60vh;overflow:auto}
+.airev ins,.airev del{border-radius:4px;padding:1px 2px;text-decoration:none}
+.airev ins{background:#d3f5dc;color:#05603a}
+.airev del{background:#fde0de;color:#b42318;text-decoration:line-through}
+@media(prefers-color-scheme:dark){:root:not([data-mode=light]) .airev ins{background:#0f3d27;color:#7ee2a8}:root:not([data-mode=light]) .airev del{background:#4a1714;color:#ffa49b}}
+:root[data-mode=dark] .airev ins{background:#0f3d27;color:#7ee2a8}
+:root[data-mode=dark] .airev del{background:#4a1714;color:#ffa49b}
+.hk{border-radius:6px;outline:1px dashed color-mix(in srgb,var(--brand) 45%,transparent);outline-offset:1px}
+.hkb{display:inline-flex;gap:3px;margin-left:4px;vertical-align:middle;white-space:nowrap}
+.hkb button{width:28px;height:28px;border-radius:50%;border:1px solid var(--line);background:var(--card);cursor:pointer;font-size:14px;font-weight:700;line-height:1;padding:0;display:inline-flex;align-items:center;justify-content:center}
+.hkb button[data-a=a]{color:#067647}
+.hkb button[data-a=r]{color:#b42318}
+.hk[data-s=a] .hkb button[data-a=a]{background:#12a150;border-color:#12a150;color:#fff}
+.hk[data-s=r] .hkb button[data-a=r]{background:#d92d20;border-color:#d92d20;color:#fff}
+.hk[data-s=a] del,.hk[data-s=r] ins{display:none}
+.hk[data-s=a] ins{background:none;color:inherit;box-shadow:inset 0 -2px #12a150}
+.hk[data-s=r] del{background:none;color:inherit;text-decoration:none;box-shadow:inset 0 -2px #d92d20}
+.hk[data-s=a],.hk[data-s=r]{outline:none}
+.arfoot{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:12px 14px;border-top:1px solid var(--line)}
+.arfoot .note{margin:0 0 0 4px}
+.reviewing .fmt,.reviewing #f-report,.reviewing #partial{display:none}
 .mic{border-color:transparent;background:color-mix(in srgb,var(--acc) 12%,var(--card));color:var(--acc)}
 .mic:hover{color:var(--acc);border-color:var(--acc)}
 .mic::before{content:"";width:12px;height:12px;border-radius:50%;background:var(--acc);box-shadow:0 0 0 4px color-mix(in srgb,var(--acc) 22%,transparent)}
@@ -260,8 +302,33 @@ textarea{min-height:280px;line-height:1.65;resize:vertical;font-family:Inter,san
             <button class="btn mic" id="b-mic" type="button">Dictate</button>
             <button class="btn" id="b-tpl" type="button">Insert template</button>
             <button class="btn" id="b-copy" type="button">Copy note</button>
+            <button class="btn ai" id="b-ai" type="button">✨ Tidy with AI</button>
+            <button class="btn" id="b-dset" type="button" aria-expanded="false" aria-controls="dset">Vocabulary &amp; AI settings</button>
+          </div>
+          <div class="dset" id="dset" hidden>
+            <h3>My dictation vocabulary</h3>
+            <p class="note">The app already recognises and corrects common orthopaedic terms. Add your own, one per line. To fix a word dictation keeps mishearing, write <code>heard = correct</code>, for example <code>vicro = Vicryl</code> or <code>sin desmosis = syndesmosis</code>.</p>
+            <label for="f-voc" style="position:absolute;left:-9999px">My vocabulary</label>
+            <textarea id="f-voc" spellcheck="false" placeholder="Gamma3 nail&#10;Ilizarov&#10;tight rope = TightRope"></textarea>
+            <hr>
+            <h3>AI tidy (Claude)</h3>
+            <p class="note">“Tidy with AI” sends the operation-note text, with the procedure, diagnosis and implants, to Anthropic’s Claude API to fix terminology and organise it. You then accept or reject every change. Leave out patient names and hospital numbers, and follow your hospital’s data-protection rules. You need your own Claude API key from console.anthropic.com; it is stored only on this device.</p>
+            <label for="f-key">Claude API key</label>
+            <input id="f-key" type="password" autocomplete="off" spellcheck="false" placeholder="sk-ant-…">
+            <label class="chk"><input type="checkbox" id="f-aistruct" checked> Also organise into sections and numbered steps</label>
+            <div class="row">
+              <button class="btn pri" id="b-dsave" type="button">Save settings</button>
+              <button class="btn" id="b-dclose" type="button">Close</button>
+              <button class="btn danger" id="b-keyrm" type="button">Remove key</button>
+            </div>
           </div>
           <div class="rep">
+            <div class="airev" id="airev" hidden>
+              <div class="arhead"><b id="arcount"></b><span class="leg"><ins>added</ins><del>removed</del></span><span class="sp"></span>
+                <span class="arbtns"><button class="btn" id="b-accall" type="button">✓ Accept all</button><button class="btn" id="b-rejall" type="button">✕ Reject all</button></span></div>
+              <div class="arbody" id="arbody"></div>
+              <div class="arfoot"><button class="btn pri" id="b-apply" type="button">Apply</button><button class="btn" id="b-arcancel" type="button">Cancel</button><span class="note" id="arstat"></span></div>
+            </div>
             <div class="fmt" role="toolbar" aria-label="Format operation note" aria-controls="f-report">
               <button type="button" data-fmt="num" title="Numbered list (1. 2. 3.)" aria-label="Numbered list"><span class="gl">1.</span><span class="lbl">Numbers</span></button>
               <button type="button" data-fmt="alpha" title="Lettered list (a. b. c.)" aria-label="Lettered list"><span class="gl">a.</span><span class="lbl">Letters</span></button>
@@ -797,7 +864,7 @@ const saveDraft=()=>{if(editing&&!editing.id){try{localStorage.setItem(draftKey,
 const loadDraft=()=>{try{return JSON.parse(localStorage.getItem(draftKey)||'null')}catch(e){return null}};
 const clearDraft=()=>{try{localStorage.removeItem(draftKey)}catch(e){}};
 
-function openCase(c){fillForm(c);document.body.classList.add('editing');if(innerWidth<=900)scrollTo(0,0)}
+function openCase(c){try{closeReview()}catch(e){}fillForm(c);document.body.classList.add('editing');if(innerWidth<=900)scrollTo(0,0)}
 function newCase(){const d=loadDraft();openCase(d?{...d,id:''}:{});if(d)toast('Unsaved draft restored')}
 
 async function save(){
@@ -849,8 +916,50 @@ async function upload(files){
   }
 }
 
-const clean=t=>t.replace(/\s*\bnew paragraph\b[.,]?\s*/gi,'\n\n').replace(/\s*\bnew line\b[.,]?\s*/gi,'\n').replace(/\s*\bfull stop\b/gi,'.').replace(/\s*\bcomma\b/gi,',');
-function addText(t){const ta=$('#f-report');t=clean(t);if(!t)return;const sep=ta.value&&!/\s$/.test(ta.value)&&!/^[\n.,]/.test(t)?' ':'';ta.value+=sep+t;ta.scrollTop=ta.scrollHeight;dirty=true;saveDraft()}
+/* ---- Orthopaedic dictation vocabulary ---- */
+const ORTHO_TERMS=['K-wire','Kirschner wire','cephalomedullary nail','intramedullary nail','dynamic hip screw','DHS','sliding hip screw','tip–apex distance','lag screw','locking screw','cortical screw','cancellous screw','cannulated screw','interfragmentary screw','locking plate','compression plate','neutralisation plate','buttress plate','tension band wiring','cerclage wire','external fixator','Ilizarov frame','hemiarthroplasty','total hip arthroplasty','total knee arthroplasty','unicompartmental knee arthroplasty','reverse shoulder arthroplasty','arthroscopy','arthroscopic','arthrotomy','arthrodesis','osteotomy','osteosynthesis','ORIF','closed reduction','open reduction and internal fixation','intertrochanteric','subtrochanteric','pertrochanteric','basicervical','intracapsular','extracapsular','neck of femur','greater trochanter','lesser trochanter','acetabulum','acetabular','femoral','tibial plateau','tibial plafond','pilon','malleolus','malleolar','bimalleolar','trimalleolar','syndesmosis','syndesmotic','deltoid ligament','Weber A','Weber B','Weber C','Lauge-Hansen','AO classification','Schatzker','Garden','Gartland','Neer','Gustilo','Salter–Harris','Pipkin','Pauwels','Vancouver','distal radius','scaphoid','metacarpal','phalanx','olecranon','radial head','coronoid','supracondylar','intercondylar','humeral','proximal humerus','clavicle','acromioclavicular','glenohumeral','rotator cuff','supraspinatus','infraspinatus','subscapularis','labrum','Bankart','Latarjet','anterior cruciate ligament','ACL','PCL','MCL','LCL','meniscectomy','meniscal repair','hamstring graft','bone–patellar tendon–bone','patella','quadriceps','Achilles tendon','calcaneus','talus','navicular','Lisfranc','hallux valgus','spondylolisthesis','laminectomy','discectomy','pedicle screw','fluoroscopy','image intensifier','tourniquet','Kocher–Langenbeck','Smith-Petersen','Hardinge','posterior approach','deltopectoral','Henry approach','parapatellar','medial parapatellar','periosteum','haematoma','comminuted','displaced','undisplaced','varus','valgus','anteversion','retroversion','dorsally angulated','reduction','fixation','debridement','washout','irrigation','Vicryl','Monocryl','Prolene','Ethilon','PDS','Steri-Strips','tranexamic acid','cefuroxime','VTE prophylaxis','low-molecular-weight heparin','DVT','non-weight bearing','partial weight bearing','full weight bearing','range of motion','neurovascular status','compartment syndrome','THA','TKA','THR','TKR','PFNA','Gamma nail'];
+const FIXES=[[/\b(?:k|kay|key|okay|cay)[\s-]?wires?\b/gi,m=>/s$/i.test(m)?'K-wires':'K-wire'],[/\bkirsch?ner\b/gi,'Kirschner'],
+ [/\bcephal(?:ic|o)[\s-]?medullary\b/gi,'cephalomedullary'],[/\bintra[\s-]medullary\b/gi,'intramedullary'],
+ [/\binter[\s-]trochanteric\b/gi,'intertrochanteric'],[/\bsub[\s-]trochanteric\b/gi,'subtrochanteric'],[/\bper[\s-]trochanteric\b/gi,'pertrochanteric'],
+ [/\btip[\s-]apex distance\b/gi,'tip–apex distance'],[/\bd\.? ?h\.? ?s\.?(?=\s|$|[,.])/gi,'DHS'],[/\b(?:orif|o\.? r\.? i\.? f)\b\.?/gi,'ORIF'],
+ [/\b(?:arthur|author|art the|artho)[\s-]?plasty\b/gi,'arthroplasty'],[/\bhemi[\s-]arthroplasty\b/gi,'hemiarthroplasty'],[/\b(?:arthur|author)[\s-]?scopy\b/gi,'arthroscopy'],
+ [/\bosteo[\s-]tomy\b/gi,'osteotomy'],[/\bosteo[\s-]synthesis\b/gi,'osteosynthesis'],[/\b(?:sin|syn)[\s-]?desmo(sis|tic)\b/gi,'syndesmo$1'],
+ [/\bweber ([abc])\b/gi,(m,x)=>'Weber '+x.toUpperCase()],[/\b(?:floor|flu|flora)[\s-]?oscopy\b/gi,'fluoroscopy'],[/\bperi[\s-]osteum\b/gi,'periosteum'],
+ [/\b(?:vicryl|vicro|vical|vycril|vic rel|vicrill?)\b/gi,'Vicryl'],[/\bmono[\s-]?cryl\b/gi,'Monocryl'],[/\b(?:prolene|pro lean|pro lene)\b/gi,'Prolene'],[/\b(?:ethilon|ethylon|ethel on)\b/gi,'Ethilon'],
+ [/\bp\.? ?d\.? ?s\b/g,'PDS'],[/\bsteri[\s-]?strips?\b/gi,'Steri-Strips'],[/\btranexamic\b/gi,'tranexamic'],
+ [/\b([apml])\.? ?c\.? ?l\b(?!\w)/gi,(m,x)=>x.toUpperCase()+'CL'],[/\bd\.? ?v\.? ?t\b/gi,'DVT'],[/\bv\.? ?t\.? ?e\b/gi,'VTE'],
+ [/\bt\.? ?([kh])\.? ?([ar])\b(?!\w)/gi,(m,a,b)=>'T'+a.toUpperCase()+b.toUpperCase()],[/\bp\.? ?f\.? ?n\.? ?a\b/gi,'PFNA'],[/\bgamma nail\b/gi,'Gamma nail'],
+ [/\bsalter[\s-]harris\b/gi,'Salter–Harris'],[/\bkocher[\s-]langenbeck\b/gi,'Kocher–Langenbeck'],[/\blisfranc\b/gi,'Lisfranc'],[/\bachilles\b/gi,'Achilles'],[/\bbankart\b/gi,'Bankart'],[/\blatarjet\b/gi,'Latarjet'],
+ [/\b(\d+) point (\d+)\b/gi,'$1.$2'],[/\b(\d+(?:\.\d+)?) ?(?:millimet(?:re|er)s?)\b/gi,'$1 mm'],[/\b(\d+(?:\.\d+)?) ?(?:centimet(?:re|er)s?)\b/gi,'$1 cm'],[/\b(\d+(?:\.\d+)?) ?degrees?\b/gi,'$1°'],[/\b(\d+(?:\.\d+)?) ?mls?\b/gi,'$1 mL']];
+const VOC_KEY='ortho-vocab';
+const myVocab=()=>{try{return localStorage.getItem(VOC_KEY)||''}catch(e){return ''}};
+const escRe=x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
+function vocabParse(){const terms=[],fixes=[];
+  for(const raw of myVocab().split('\n')){const l=raw.trim();if(!l)continue;
+    const m=l.split(/\s*(?:=>|=|→)\s*/);
+    if(m.length>=2&&m[0]&&m[1]){fixes.push([new RegExp('\\b'+escRe(m[0]).replace(/\s+/g,'[\\s-]+')+'\\b','gi'),m[1]]);terms.push(m[1])}
+    else{terms.push(l);fixes.push([new RegExp('\\b'+escRe(l.replace(/([A-Za-z])(\d)/g,'$1 $2').replace(/(\d)([A-Za-z])/g,'$1 $2')).replace(/[\s-]+/g,'[\\s-]*')+'\\b','gi'),l])}}
+  return{terms,fixes}}
+function vocabTerms(){return[...new Set(vocabParse().terms.concat(ORTHO_TERMS))]}
+const NEXT='\u0001',BUL='\u0002';
+function fixTerms(t){const v=vocabParse();for(const[re,to]of v.fixes.concat(FIXES))t=t.replace(re,to);return t}
+const clean=t=>fixTerms(t.replace(/\s*\b(?:next step|new step)\b[.,]?\s*/gi,NEXT).replace(/\s*\b(?:new bullet|bullet point)\b[.,]?\s*/gi,BUL)
+  .replace(/\s*\bnew paragraph\b[.,]?\s*/gi,'\n\n').replace(/\s*\bnew line\b[.,]?\s*/gi,'\n').replace(/\s*\bfull stop\b/gi,'.').replace(/\s*\bcomma\b/gi,',')
+  .replace(/\s*\bcolon\b/gi,':').replace(/\s*\bopen bracket\s*/gi,' (').replace(/\s*\bclose bracket\b/gi,')'))
+  .replace(/([.!?]\s+|\n[ \t]*)([a-z])/g,(m,a,b)=>a+b.toUpperCase());
+function addText(t){const ta=$('#f-report');t=clean(t);if(!t.replace(/[\u0001\u0002]/g,'').trim()&&!/[\u0001\u0002]/.test(t))return;
+  const parts=t.split(/([\u0001\u0002])/);let v=ta.value;
+  for(const p of parts){
+    if(p===NEXT||p===BUL){
+      let mk='• ',ind='';
+      if(p===NEXT){const ls=v.split('\n');let n=0;for(let i=ls.length-1;i>=0;i--){const m=ls[i].match(/^([ \t]*)(\d+)[.)]\s/);if(m){n=+m[2];ind=m[1];break}if(!ls[i].trim()&&i<ls.length-1)break}mk=(n+1)+'. '}
+      v=v.replace(/[ \t]+$/,'');v+=(v&&!v.endsWith('\n')?'\n':'')+ind+mk;continue}
+    let s=p.replace(/^\s+/,m=>m.includes('\n')?m:'');if(!s)continue;
+    if(/[ \t]$/.test(v)||/\n$/.test(v))s=s.replace(/^ +/,'');
+    const sep=v&&!/\s$/.test(v)&&!/^[\n.,:)]/.test(s)?' ':'';
+    if(!v.trim()||/\n[ \t]*$/.test(v)||/(?:^|\n)[ \t]*(?:\d+[.)]|[a-z][.)]|[•–»])[ \t]$/.test(v)||/[.!?]\s*$/.test(v))s=s.replace(/^(\s*)([a-z])/,(m,a,c)=>a+c.toUpperCase());
+    v+=sep+s}
+  ta.value=v;ta.scrollTop=ta.scrollHeight;dirty=true;saveDraft()}
 function setMic(on){listening=on;const b=$('#b-mic');b.classList.toggle('live',on);b.textContent=on?'Stop dictation':'Dictate';if(!on)$('#partial').textContent=''}
 
 function toCSV(){
@@ -970,6 +1079,117 @@ $('#f-report').addEventListener('keydown',e=>{
   if(f.type==='num')next=(+m[2]+1)+'.';else if(f.type==='alpha')next=String.fromCharCode(97+(m[3].charCodeAt(0)-96)%26)+'.';else next=f.type;
   const ins='\n'+f.ind+next+' ';replaceSel(ta,p,p,ins,p+ins.length,p+ins.length);
 });
+/* ---- AI tidy with review (Claude API, user's own key, stored on this device) ---- */
+const KEY_K='ortho-claude-key',STRUCT_K='ortho-ai-struct';
+const getKey=()=>{try{return localStorage.getItem(KEY_K)||''}catch(e){return ''}};
+function openSettings(focusKey){const p=$('#dset');p.hidden=false;$('#b-dset').setAttribute('aria-expanded','true');
+  $('#f-voc').value=myVocab();$('#f-key').value=getKey();let st=null;try{st=localStorage.getItem(STRUCT_K)}catch(e){}$('#f-aistruct').checked=st!=='0';
+  (focusKey?$('#f-key'):$('#f-voc')).focus()}
+function closeSettings(){$('#dset').hidden=true;$('#b-dset').setAttribute('aria-expanded','false')}
+$('#dset').addEventListener('input',e=>e.stopPropagation());$('#dset').addEventListener('change',e=>e.stopPropagation());
+$('#b-dset').addEventListener('click',()=>$('#dset').hidden?openSettings(false):closeSettings());
+$('#b-dclose').addEventListener('click',closeSettings);
+$('#b-dsave').addEventListener('click',()=>{const k=$('#f-key').value.trim();
+  try{localStorage.setItem(VOC_KEY,$('#f-voc').value);if(k)localStorage.setItem(KEY_K,k);else localStorage.removeItem(KEY_K);localStorage.setItem(STRUCT_K,$('#f-aistruct').checked?'1':'0')}catch(e){toast('Settings could not be saved on this device');return}
+  closeSettings();toast(k?'Settings saved':'Vocabulary saved')});
+$('#b-keyrm').addEventListener('click',()=>{try{localStorage.removeItem(KEY_K)}catch(e){}$('#f-key').value='';toast('API key removed from this device')});
+
+const AI_SYSTEM=`You edit orthopaedic surgery operation notes that a surgeon dictated with speech recognition.
+Your job is to make the note accurate and readable while keeping it the surgeon's own record.
+- Correct speech-recognition errors, especially misheard orthopaedic, anatomical, implant, suture and drug names (for example "cephalic medullary" -> "cephalomedullary", "key wire" -> "K-wire", "vicro" -> "Vicryl").
+- Fix spelling, grammar, punctuation and capitalisation. Keep the spelling convention (British or American) the note already uses.
+- Write measurements consistently: 3.5 mm, 2.0 mm K-wire, 135°, 500 mL.
+- Never add clinical facts, findings, steps, implants, sizes, numbers or plans that were not dictated, and never drop clinical content. If a word is unclear and you are not confident of the intended term, leave it as it is.
+- Keep patient identifiers exactly as written; do not invent any.
+- Output plain text only, no Markdown (no **, no #). Allowed list markers at the start of a line: "1. ", "a. ", "• ", "– ", "» ", with four spaces of indent for sub-items.
+Return only the revised note text, with nothing before or after it.`;
+const AI_STRUCT=`
+Also organise the note: put content under these section headings where the dictation supports them, each heading at the start of its own line followed by a colon: Indication, Consent, Anaesthesia, Position, Tourniquet, Approach, Findings, Procedure, Implants, Closure, Estimated blood loss, Post-op plan. Leave out headings that have no dictated content. Write the operative steps under Procedure as a numbered list, one step per item, in the order dictated.`;
+const AI_LIGHT=`
+Keep the note's existing structure and order; do not add headings or turn prose into lists.`;
+let SDK=null;
+async function claude(){if(!SDK)SDK=(await import('https://esm.sh/@anthropic-ai/sdk')).default;return SDK}
+async function aiTidy(){
+  const ta=$('#f-report'),note=ta.value;
+  if(!note.trim()){toast('Dictate or type the note first');ta.focus();return}
+  const key=getKey();if(!key){openSettings(true);toast('Add your Claude API key to use AI tidy');return}
+  let st=null;try{st=localStorage.getItem(STRUCT_K)}catch(e){}const struct=st!=='0';
+  const b=$('#b-ai');b.disabled=true;b.textContent='Tidying…';
+  try{
+    const Anthropic=await claude().catch(()=>{throw new Error('offline')});
+    const client=new Anthropic({apiKey:key,dangerouslyAllowBrowser:true});
+    const v=id=>($(id)&&$(id).value||'').trim();
+    const ctx=[['Procedure',v('#f-proc')],['Diagnosis',v('#f-diag')],['Implants',v('#f-impl')]].filter(x=>x[1]).map(x=>x[0]+': '+x[1]).join('\n');
+    const words=vocabParse().terms;
+    const msg=(ctx?`Case details (for context only, do not copy into the note unless dictated):\n${ctx}\n\n`:'')+(words.length?`Terms this surgeon uses (preferred spellings): ${words.join(', ')}\n\n`:'')+`<note>\n${note}\n</note>`;
+    const r=await client.beta.messages.create({model:'claude-opus-5-5',max_tokens:16000,
+      betas:['server-side-fallback-2026-07-01'],fallbacks:'default',output_config:{effort:'medium'},
+      system:AI_SYSTEM+(struct?AI_STRUCT:AI_LIGHT),messages:[{role:'user',content:msg}]});
+    if(r.stop_reason==='refusal'){toast('The AI declined to edit this note');return}
+    if(r.stop_reason==='max_tokens'){toast('The note is too long for AI tidy');return}
+    let out=r.content.filter(c=>c.type==='text').map(c=>c.text).join('').trim().replace(/^<note>\s*|\s*<\/note>$/g,'');
+    if(!out){toast('The AI returned no text');return}
+    if(ta.value!==note){toast('The note changed while the AI was working; try again');return}
+    if(out===note.trim()){toast('No changes suggested');return}
+    openReview(note,out);
+  }catch(e){
+    const A=SDK||{};
+    if(e.message==='offline'||(A.APIConnectionError&&e instanceof A.APIConnectionError))toast('AI tidy needs an internet connection');
+    else if(A.AuthenticationError&&e instanceof A.AuthenticationError){toast('Your Claude API key was rejected. Check it in settings.');openSettings(true)}
+    else if(A.PermissionDeniedError&&e instanceof A.PermissionDeniedError)toast('This API key is not allowed to use the model');
+    else if(A.RateLimitError&&e instanceof A.RateLimitError)toast('Claude is busy or your credit is used up; try again shortly');
+    else if(A.APIError&&e instanceof A.APIError)toast('AI tidy failed ('+(e.status||'error')+'): '+String(e.message||'').slice(0,80));
+    else toast('AI tidy failed: '+String(e&&e.message||e).slice(0,80));
+  }finally{b.disabled=false;b.textContent='✨ Tidy with AI'}
+}
+$('#b-ai').addEventListener('click',aiTidy);
+
+/* word-level diff */
+const toks=t=>t.match(/\s+|[\p{L}\p{N}]+|[^\s\p{L}\p{N}]/gu)||[];
+function diffToks(a,b){
+  let p=0;while(p<a.length&&p<b.length&&a[p]===b[p])p++;
+  let q=0;while(q<a.length-p&&q<b.length-p&&a[a.length-1-q]===b[b.length-1-q])q++;
+  const A=a.slice(p,a.length-q),B=b.slice(p,b.length-q),n=A.length,m=B.length,ops=[];
+  if(p)ops.push(['=',a.slice(0,p).join('')]);
+  if(n*m>9e6){if(n)ops.push(['-',A.join('')]);if(m)ops.push(['+',B.join('')])}
+  else{const L=new Uint32Array((n+1)*(m+1)),W=m+1;
+    for(let i=n-1;i>=0;i--)for(let j=m-1;j>=0;j--)L[i*W+j]=A[i]===B[j]?L[(i+1)*W+j+1]+1:Math.max(L[(i+1)*W+j],L[i*W+j+1]);
+    let i=0,j=0;const push=(t,s)=>{const l=ops[ops.length-1];if(l&&l[0]===t)l[1]+=s;else ops.push([t,s])};
+    while(i<n&&j<m){if(A[i]===B[j]){push('=',A[i]);i++;j++}else if(L[(i+1)*W+j]>=L[i*W+j+1]){push('-',A[i]);i++}else{push('+',B[j]);j++}}
+    while(i<n)push('-',A[i++]);while(j<m)push('+',B[j++])}
+  if(q)ops.push(['=',a.slice(a.length-q).join('')]);
+  /* group into hunks; absorb short whitespace-only equal runs between changes */
+  const segs=[];
+  for(let k=0;k<ops.length;k++){const[t,s]=ops[k];const last=segs[segs.length-1];
+    if(t==='='){const nx=ops[k+1];if(last&&last.h&&nx&&nx[0]!=='='&&/^[ \t]*$/.test(s)){last.o+=s;last.n+=s;continue}segs.push({h:false,s})}
+    else{if(!(last&&last.h)){segs.push({h:true,o:'',n:'',st:''})}const h=segs[segs.length-1];if(t==='-')h.o+=s;else h.n+=s}}
+  return segs}
+let review=null;
+const escH=s=>s.replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const showWs=s=>escH(s).replace(/\n/g,'¶\n');
+function renderReview(){const box=$('#arbody');let h='',k=0;
+  review.segs.forEach((g,i)=>{if(!g.h){h+=escH(g.s);return}k++;
+    h+=`<span class="hk" data-i="${i}" data-s="${g.st}">${g.o?`<del>${showWs(g.o)}</del>`:''}${g.n?`<ins>${showWs(g.n)}</ins>`:''}<span class="hkb"><button type="button" data-a="a" aria-label="Accept change ${k}" title="Accept">✓</button><button type="button" data-a="r" aria-label="Reject change ${k}" title="Reject">✕</button></span></span>`});
+  box.innerHTML=h;updStat()}
+function updStat(){const hs=review.segs.filter(g=>g.h),a=hs.filter(g=>g.st==='a').length,r=hs.filter(g=>g.st==='r').length,u=hs.length-a-r;
+  $('#arcount').textContent=`AI suggested ${hs.length} change${hs.length===1?'':'s'}`;
+  $('#arstat').textContent=`${a} accepted · ${r} rejected`+(u?` · ${u} not decided (kept as original)`:'')}
+function openReview(orig,out){review={orig,segs:diffToks(toks(orig),toks(out))};
+  if(!review.segs.some(g=>g.h)){review=null;toast('No changes suggested');return}
+  closeSettings();$('#airev').hidden=false;$('.rep').classList.add('reviewing');renderReview();
+  $('#airev').scrollIntoView({block:'nearest',behavior:'smooth'});$('#b-accall').focus()}
+function closeReview(){review=null;$('#airev').hidden=true;$('.rep').classList.remove('reviewing');$('#arbody').innerHTML=''}
+$('#arbody').addEventListener('click',e=>{const bt=e.target.closest('button[data-a]');if(!bt||!review)return;
+  const sp=bt.closest('.hk'),g=review.segs[+sp.dataset.i];g.st=g.st===bt.dataset.a?'':bt.dataset.a;sp.dataset.s=g.st;updStat()});
+const setAll=st=>{if(!review)return;review.segs.forEach(g=>{if(g.h)g.st=st});renderReview()};
+$('#b-accall').addEventListener('click',()=>setAll('a'));
+$('#b-rejall').addEventListener('click',()=>setAll('r'));
+$('#b-arcancel').addEventListener('click',()=>{closeReview();$('#f-report').focus()});
+$('#b-apply').addEventListener('click',()=>{if(!review)return;const ta=$('#f-report');
+  if(ta.value!==review.orig){toast('The note changed; run AI tidy again');closeReview();return}
+  const txt=review.segs.map(g=>g.h?(g.st==='a'?g.n:g.o):g.s).join(''),n=review.segs.filter(g=>g.h&&g.st==='a').length;
+  closeReview();if(txt!==ta.value)replaceSel(ta,0,ta.value.length,txt,0,0);ta.setSelectionRange(0,0);ta.scrollTop=0;
+  toast(n?`${n} change${n===1?'':'s'} applied. Save the case to keep them.`:'No changes applied')});
 $('#b-tpl').addEventListener('click',()=>{const ta=$('#f-report');ta.value=ta.value.trim()?ta.value.replace(/\s*$/,'\n\n')+TEMPLATE:TEMPLATE;ta.focus();ta.setSelectionRange(12,12);dirty=true;saveDraft()});
 $('#b-copy').addEventListener('click',()=>{const c=readForm();const head=[c.proc,c.side!=='—'?c.side:'',c.date].filter(Boolean).join(' · ');
   copyText(head+'\n\n'+c.report).then(()=>toast('Note copied'),()=>toast('Copy blocked: select the text and copy'))});
@@ -977,18 +1197,19 @@ const ua=navigator.userAgent,isMob=/iPhone|iPad|Android/i.test(ua)||(/Mac/.test(
 const osTip=()=>isMob?'Tap the microphone key on your keyboard to dictate into the note.':/Mac/.test(ua)?'Press the Fn (globe) key twice to dictate into the note with Mac dictation.':/Windows/.test(ua)?'Press Windows + H to dictate into the note with Windows voice typing.':'Use your device’s voice typing to dictate into the note.';
 const micMsg=m=>{$('#micnote').textContent=m};
 function nativeDictation(why){const ta=$('#f-report');ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);micMsg((why?why+' ':'')+osTip())}
-const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
-const MIC_INFO=SR?'Dictate uses your browser’s speech recognition; in Chrome and Edge the audio is sent to their speech service. For dictation that stays on the device, use your computer’s or keyboard’s own dictation instead. Say “new line”, “new paragraph”, “full stop” or “comma”.':'This browser has no built-in speech recognition. '+osTip();
+const SR=window.SpeechRecognition||window.webkitSpeechRecognition;let noPhrases=false,retryMic=false;
+const MIC_INFO=SR?'Dictate uses your browser’s speech recognition; in Chrome and Edge the audio is sent to their speech service. For dictation that stays on the device, use your computer’s or keyboard’s own dictation instead. Orthopaedic terms are corrected as you speak. Say “new line”, “new paragraph”, “next step” (numbered step), “new bullet”, “full stop”, “comma” or “colon”.':'This browser has no built-in speech recognition. '+osTip();
 micMsg(MIC_INFO);
 $('#b-mic').addEventListener('click',()=>{
   if(!SR){nativeDictation('');return}
   if(listening&&rec){rec.stop();return}
   const b=$('#b-mic');b.textContent='Starting microphone…';b.classList.add('live');
   rec=new SR();rec.continuous=true;rec.interimResults=true;rec.lang=navigator.language||'en-GB';
+  if(!noPhrases&&window.SpeechRecognitionPhrase&&'phrases' in rec){try{rec.phrases=vocabTerms().slice(0,400).map(p=>new SpeechRecognitionPhrase(p,4))}catch(e){}}
   rec.onstart=()=>{setMic(true);micMsg('Listening. Press Stop dictation when done.')};
   rec.onresult=e=>{let interim='';for(let i=e.resultIndex;i<e.results.length;i++){const r=e.results[i];if(r.isFinal)addText(r[0].transcript.trim());else interim+=r[0].transcript}$('#partial').textContent=interim};
-  rec.onerror=e=>{const er=e.error;if(er==='not-allowed'||er==='service-not-allowed')nativeDictation('Microphone permission was declined.');else if(er==='network')nativeDictation('Browser dictation needs an internet connection.');else if(er==='audio-capture')micMsg('No microphone was found.');else if(er!=='no-speech'&&er!=='aborted')micMsg('Dictation stopped ('+er+').')};
-  rec.onend=()=>{const was=listening;setMic(false);if(was&&$('#micnote').textContent.startsWith('Listening'))micMsg('Dictation stopped. Press Dictate to continue.')};
+  rec.onerror=e=>{const er=e.error;if(er==='phrases-not-supported'){noPhrases=true;retryMic=true;return}if(er==='not-allowed'||er==='service-not-allowed')nativeDictation('Microphone permission was declined.');else if(er==='network')nativeDictation('Browser dictation needs an internet connection.');else if(er==='audio-capture')micMsg('No microphone was found.');else if(er!=='no-speech'&&er!=='aborted')micMsg('Dictation stopped ('+er+').')};
+  rec.onend=()=>{if(retryMic){retryMic=false;listening=false;$('#b-mic').click();return}const was=listening;setMic(false);if(was&&$('#micnote').textContent.startsWith('Listening'))micMsg('Dictation stopped. Press Dictate to continue.')};
   try{rec.start()}catch(e){setMic(false);nativeDictation('Dictation could not start.')}
 });
 $('#b-csv').addEventListener('click',()=>{
